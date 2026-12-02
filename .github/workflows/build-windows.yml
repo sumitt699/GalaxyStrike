@@ -1,0 +1,48 @@
+name: Build GalaxyStrike for Windows
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'GalaxyStrike_Source_Fixed.zip'
+      - '.github/workflows/build-windows.yml'
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout source archive
+        uses: actions/checkout@v4
+
+      - name: Extract project
+        shell: pwsh
+        run: |
+          Expand-Archive -Path GalaxyStrike_Source_Fixed.zip -DestinationPath extracted -Force
+          Get-ChildItem extracted -Recurse
+
+      - name: Install Raylib
+        shell: pwsh
+        run: |
+          vcpkg install raylib:x64-windows-static
+
+      - name: Configure
+        shell: pwsh
+        working-directory: extracted/GalaxyStrike
+        run: |
+          cmake -S . -B build -A x64 -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" -DVCPKG_TARGET_TRIPLET=x64-windows-static
+
+      - name: Build Release EXE
+        shell: pwsh
+        working-directory: extracted/GalaxyStrike
+        run: |
+          cmake --build build --config Release
+          $exe = Get-ChildItem build -Recurse -Filter GalaxyStrike.exe | Select-Object -First 1
+          if (-not $exe) { throw "GalaxyStrike.exe was not produced" }
+          Copy-Item $exe.FullName "$env:GITHUB_WORKSPACE/GalaxyStrike.exe"
+
+      - name: Upload Windows executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: GalaxyStrike-Windows-x64
+          path: GalaxyStrike.exe
+          if-no-files-found: error
