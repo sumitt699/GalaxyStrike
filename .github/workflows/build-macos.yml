@@ -1,4 +1,4 @@
-name: Build GalaxyStrike (macOS)
+name: Build GalaxyStrike (macOS Intel)
 
 on:
   workflow_dispatch:
@@ -11,7 +11,7 @@ permissions:
 jobs:
   build:
     name: Build Intel macOS executable
-    runs-on: macos-13
+    runs-on: macos-15-intel
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -40,12 +40,10 @@ jobs:
           cp README.md release/GalaxyStrike/ 2>/dev/null || true
           cat > release/GalaxyStrike/README-MAC.txt <<'EOF'
           GALAXY STRIKE - macOS build
-
           Open Terminal in this folder and run:
             chmod +x GalaxyStrike
             ./GalaxyStrike
-
-          This executable was built for Intel macOS (x86_64).
+          Built for Intel macOS (x86_64).
           EOF
           ditto -c -k --sequesterRsrc --keepParent release/GalaxyStrike GalaxyStrike-macOS-Intel.zip
 
