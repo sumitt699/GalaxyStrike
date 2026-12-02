@@ -1,0 +1,58 @@
+name: Build GalaxyStrike (macOS)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Intel macOS executable
+    runs-on: macos-13
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Raylib and CMake
+        run: |
+          brew update
+          brew install raylib cmake pkg-config
+
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Compile
+        run: cmake --build build --config Release --parallel
+
+      - name: Verify executable
+        run: |
+          test -x build/GalaxyStrike
+          file build/GalaxyStrike
+          otool -L build/GalaxyStrike
+
+      - name: Package executable
+        run: |
+          mkdir -p release/GalaxyStrike
+          cp build/GalaxyStrike release/GalaxyStrike/
+          cp README.md release/GalaxyStrike/ 2>/dev/null || true
+          cat > release/GalaxyStrike/README-MAC.txt <<'EOF'
+          GALAXY STRIKE - macOS build
+
+          Open Terminal in this folder and run:
+            chmod +x GalaxyStrike
+            ./GalaxyStrike
+
+          This executable was built for Intel macOS (x86_64).
+          EOF
+          ditto -c -k --sequesterRsrc --keepParent release/GalaxyStrike GalaxyStrike-macOS-Intel.zip
+
+      - name: Upload downloadable build
+        uses: actions/upload-artifact@v4
+        with:
+          name: GalaxyStrike-macOS-Intel
+          path: GalaxyStrike-macOS-Intel.zip
+          if-no-files-found: error
+          retention-days: 14
